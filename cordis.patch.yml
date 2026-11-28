@@ -1,0 +1,5 @@
+# dsh-startup-abyss — DSH bundle patch
+# Host 半侧挂进当前 profile；启动层由 tapIndex 注入。
+- insert:
+    - id: dsh-startup-abyss
+      name: dsh-startup-abyss

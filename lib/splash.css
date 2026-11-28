@@ -1,0 +1,50 @@
+/* dsh-startup-abyss — 启动层外壳
+ * 宿主首屏在加载时就被这一层盖住，直到动画自己发 done。
+ */
+.dsh-abyss-root,
+#dsh-abyss-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 620ms cubic-bezier(.4, 0, .2, 1);
+  contain: strict;
+}
+
+.dsh-abyss-root.dsh-abyss-ready,
+#dsh-abyss-root.dsh-abyss-ready {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dsh-abyss-root.dsh-abyss-leaving,
+#dsh-abyss-root.dsh-abyss-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dsh-abyss-root .dsh-abyss-frame,
+#dsh-abyss-root iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #02060D;
+}
+
+html.dsh-abyss-booting,
+html.dsh-abyss-booting body {
+  overflow: hidden !important;
+  cursor: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-abyss-root,
+  #dsh-abyss-root {
+    transition-duration: 120ms;
+  }
+}

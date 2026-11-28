@@ -1,0 +1,42 @@
+{
+  "name": "dsh-startup-abyss",
+  "version": "0.8.1",
+  "description": "DeepSeek Harness 冷启动动画 + ABYSS UI 皮肤：17.4s 七级回波 / 动态深海背景 / 毛玻璃界面 / 输入卡流光呼吸旋转 / 设置页 UI 调试。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "startup",
+    "splash",
+    "boot-animation",
+    "abyss",
+    "sonar"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}

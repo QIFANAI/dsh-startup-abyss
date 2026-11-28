@@ -1,0 +1,8 @@
+node_modules/
+out/
+_work/
+_shots/
+releases/
+*.log
+.DS_Store
+Thumbs.db

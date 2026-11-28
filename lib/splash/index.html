@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>DEEPSEEK HARNESS · 深海回响 ABYSS · 实时播放</title>
+<style>
+@font-face{font-family:'Mont';src:url('assets/fonts/montserrat-light.woff2') format('woff2');font-weight:300}
+@font-face{font-family:'Mont';src:url('assets/fonts/montserrat-regular.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'Mont';src:url('assets/fonts/montserrat-medium.woff2') format('woff2');font-weight:500}
+
+:root{
+  --ink:#02060D; --cyan:#6FE8FF; --blue:#2E9BFF;
+  --ice:#E8F4FF; --dim:rgba(176,216,255,.52);
+  --hair:rgba(140,200,255,.22);
+  --mono:"Consolas","JetBrains Mono",monospace;
+  --cn:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#000;overflow:hidden}
+#wrap{position:fixed;inset:0;background:#000;overflow:hidden}
+#stage{position:absolute;left:calc(50% - 960px);top:calc(50% - 540px);width:1920px;height:1080px;overflow:hidden;background:var(--ink);
+  transform-origin:center center;isolation:isolate;
+  font-family:var(--mono);color:var(--ice);-webkit-font-smoothing:antialiased}
+
+/* ---------- 背景 ---------- */
+#bg{position:absolute;inset:-4%;background:
+  radial-gradient(120% 95% at 50% 58%, #0B2440 0%, #05121F 44%, #02060D 80%)}
+#shafts{position:absolute;inset:-10%;opacity:0;mix-blend-mode:screen;filter:blur(16px)}
+#shafts i{position:absolute;top:-30%;height:170%;width:180px;
+  background:linear-gradient(180deg,rgba(110,210,255,0) 0%,rgba(110,210,255,.15) 38%,rgba(110,210,255,0) 100%);
+  transform-origin:top center}
+#shafts i:nth-child(1){left:26%;transform:rotate(11deg)}
+#shafts i:nth-child(2){left:52%;width:110px;transform:rotate(-8deg);opacity:.7}
+#shafts i:nth-child(3){left:72%;width:70px;transform:rotate(14deg);opacity:.5}
+#grid{position:absolute;inset:0;opacity:0;
+  background-image:linear-gradient(rgba(120,200,255,.5) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(120,200,255,.5) 1px,transparent 1px);
+  background-size:120px 120px;mask-image:radial-gradient(60% 60% at 50% 55%,#000 20%,transparent 78%)}
+#vignette{position:absolute;inset:0;pointer-events:none;z-index:14;
+  background:radial-gradient(76% 70% at 50% 50%,transparent 34%,rgba(2,6,13,.5) 76%,rgba(2,6,13,.92) 100%)}
+#grain{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;pointer-events:none;z-index:15;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.55'/></svg>")}
+
+/* ---------- 镜头 ---------- */
+#footage{position:absolute;inset:0;opacity:0;transform-origin:50% 48%;will-change:transform}
+#footage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#edge{mix-blend-mode:screen;opacity:0}
+
+/* ---------- 全局光效 ---------- */
+#beam{position:absolute;left:0;width:100%;height:2px;opacity:0;z-index:6;
+  background:linear-gradient(90deg,transparent,rgba(160,245,255,.95) 12%,#EAFBFF 50%,rgba(160,245,255,.95) 88%,transparent);
+  box-shadow:0 0 18px 4px rgba(110,232,255,.55),0 0 70px 18px rgba(46,155,255,.28)}
+#beamGlow{position:absolute;left:0;width:100%;height:240px;opacity:0;z-index:5;
+  background:linear-gradient(180deg,rgba(110,232,255,0) 0%,rgba(90,190,255,.10) 40%,rgba(170,240,255,.22) 84%,rgba(110,232,255,0) 100%);
+  mix-blend-mode:screen;filter:blur(8px)}
+#sonar{position:absolute;inset:0;opacity:0;z-index:7}
+#sonar i{position:absolute;left:var(--sx,50%);top:var(--sy,52%);border-radius:50%;
+  border:1px solid rgba(130,235,255,.55);transform:translate(-50%,-50%)}
+#flash{position:absolute;inset:0;opacity:0;z-index:9;mix-blend-mode:screen;
+  background:radial-gradient(30% 26% at var(--fx,48%) var(--fy,44%),rgba(232,250,255,.9),rgba(120,220,255,.22) 42%,transparent 70%)}
+#flare{position:absolute;left:0;width:100%;height:3px;top:0;opacity:0;z-index:9;mix-blend-mode:screen;
+  background:linear-gradient(90deg,transparent,rgba(190,245,255,.5) 22%,#FFFFFF 50%,rgba(190,245,255,.5) 78%,transparent);
+  filter:blur(1.5px)}
+#pushFlash{position:absolute;inset:0;opacity:0;background:#DFF7FF;mix-blend-mode:screen;z-index:9}
+#motes{position:absolute;inset:0;opacity:0;z-index:4;mix-blend-mode:screen}
+#motes i{position:absolute;border-radius:50%;will-change:transform;
+  background:radial-gradient(circle,#EAFBFF 0%,rgba(150,235,255,.75) 45%,transparent 70%);
+  animation:moteFloat linear infinite}
+@keyframes moteFloat{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-1080px,0)}}
+
+/* ---------- 开场：资源加载层 ---------- */
+#scanFrame{position:absolute;inset:0;z-index:12;pointer-events:none;opacity:0}
+#scanFrame i{position:absolute;width:44px;height:44px;border:1px solid rgba(111,232,255,.55)}
+#scanFrame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+#scanFrame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#scanFrame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+#scanFrame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#scanFrame .lbl{position:absolute;left:50%;top:26px;transform:translateX(-50%);
+  font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:rgba(150,220,255,.75)}
+
+#scanChip{position:absolute;right:96px;z-index:12;opacity:0;text-align:right;
+  font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:rgba(180,230,255,.8)}
+#scanChip b{color:var(--cyan);font-weight:400;font-size:11px}
+
+#assetRows{position:absolute;right:72px;top:186px;z-index:12;opacity:0;text-align:right;
+  font-family:var(--mono)}
+#assetRows .r{display:flex;justify-content:flex-end;gap:14px;height:20px;align-items:center;opacity:0}
+#assetRows .k{font-size:8px;letter-spacing:.28em;color:rgba(150,200,240,.78)}
+#assetRows .v{font-size:9.5px;letter-spacing:.16em;color:rgba(238,250,255,.98);min-width:126px;text-align:left;text-shadow:0 1px 4px rgba(2,6,13,.95)}
+#assetRows .v em{color:var(--cyan);font-style:normal}
+
+#subject{position:absolute;z-index:12;opacity:0;pointer-events:none}
+#subject i{position:absolute;width:26px;height:26px;border:1px solid rgba(111,232,255,.75)}
+#subject i.tl{left:0;top:0;border-right:0;border-bottom:0}
+#subject i.tr{right:0;top:0;border-left:0;border-bottom:0}
+#subject i.bl{left:0;bottom:0;border-right:0;border-top:0}
+#subject i.br{right:0;bottom:0;border-left:0;border-top:0}
+#subject .tag{position:absolute;left:0;bottom:-22px;white-space:nowrap;
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.26em;color:rgba(200,240,255,.85)}
+#subject .tag b{color:var(--cyan);font-weight:400}
+
+#rangeRings{position:absolute;left:0;top:0;z-index:12;opacity:0;pointer-events:none}
+#rangeRings i{position:absolute;left:0;top:0;border-radius:50%;border:1px solid rgba(111,232,255,.5);
+  transform:translate(-50%,-50%)}
+#rangeRings .d{position:absolute;left:0;top:0;white-space:nowrap;
+  font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:rgba(180,230,255,.8)}
+
+/* ---------- HUD ---------- */
+.hud{position:absolute;inset:0;pointer-events:none;color:var(--ice);z-index:12;
+  text-shadow:0 1px 3px rgba(2,6,13,.9),0 0 12px rgba(2,6,13,.65)}
+#hudShade{position:absolute;inset:0;z-index:11;pointer-events:none;opacity:0;
+  background:radial-gradient(56% 34% at 0% 100%,rgba(2,6,13,.94),transparent 76%),
+             radial-gradient(40% 26% at 100% 100%,rgba(2,6,13,.8),transparent 76%),
+             radial-gradient(46% 22% at 0% 0%,rgba(2,6,13,.78),transparent 72%),
+             radial-gradient(34% 24% at 100% 22%,rgba(2,6,13,.82),transparent 74%)}
+#scrim{position:absolute;inset:0;z-index:11;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(2,6,13,.72) 0%,rgba(2,6,13,0) 16%),
+             linear-gradient(0deg,rgba(2,6,13,.9) 0%,rgba(2,6,13,.62) 9%,rgba(2,6,13,.26) 17%,rgba(2,6,13,0) 27%)}
+
+#brandMini{position:absolute;left:72px;top:56px;display:flex;align-items:center;gap:14px;opacity:0}
+#brandMini .dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;
+  box-shadow:0 0 10px 2px rgba(111,232,255,.85)}
+#brandMini .t{font-family:'Mont',sans-serif;font-weight:500;font-size:11px;letter-spacing:.44em;color:rgba(238,248,255,.94)}
+#brandMini .s{font-size:9px;letter-spacing:.3em;color:var(--dim)}
+
+#status{position:absolute;right:72px;top:54px;text-align:right;opacity:0}
+#status .row{display:flex;align-items:center;justify-content:flex-end;gap:10px;height:17px}
+#status .k{color:var(--dim);font-size:9px;letter-spacing:.26em}
+#status .v{font-size:10px;letter-spacing:.2em;color:rgba(232,246,255,.94)}
+#status .pulse{width:5px;height:5px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 8px 1px rgba(111,232,255,.9)}
+
+/* 回声阶梯 */
+#echoes{position:absolute;left:72px;bottom:150px;opacity:0}
+#echoes .row{display:flex;align-items:center;gap:12px;height:24px}
+#echoes .n{width:44px;font-size:9px;letter-spacing:.18em;color:rgba(120,175,220,.6)}
+#echoes .cn{width:38px;font-family:var(--cn);font-weight:300;font-size:12px;letter-spacing:.14em;color:rgba(150,195,235,.65)}
+#echoes .en{width:88px;font-size:8px;letter-spacing:.22em;color:rgba(120,170,215,.5)}
+#echoes .res{width:60px;font-size:9px;letter-spacing:.1em;color:rgba(140,190,230,.55)}
+#echoes .bar{position:relative;width:86px;height:1px;background:rgba(140,200,255,.16)}
+#echoes .bar b{position:absolute;left:0;top:0;height:1px;background:var(--cyan);width:0}
+#echoes .ok{font-size:7.5px;letter-spacing:.24em;color:var(--cyan);opacity:0;
+  border:1px solid rgba(111,232,255,.4);padding:1px 5px;border-radius:2px}
+
+#depth{position:absolute;right:72px;bottom:150px;text-align:right;opacity:0}
+#depth .big{font-family:'Mont',sans-serif;font-weight:300;font-size:27px;letter-spacing:.06em;
+  color:rgba(238,248,255,.96);line-height:1}
+#depth .u{font-size:9px;letter-spacing:.3em;color:var(--dim);margin-top:7px}
+#depth .ticks{display:flex;gap:3px;justify-content:flex-end;margin-top:11px}
+#depth .ticks i{width:2px;height:9px;background:rgba(140,200,255,.28)}
+#depth .ticks i.on{background:var(--cyan);box-shadow:0 0 6px rgba(111,232,255,.85)}
+
+#ruler{position:absolute;right:32px;top:50%;transform:translateY(-50%);height:520px;width:24px;opacity:0}
+#ruler i{position:absolute;right:0;height:1px;background:rgba(140,200,255,.32)}
+
+#ticks{position:absolute;left:0;right:0;top:0;height:3px;opacity:0}
+#ticks i{position:absolute;top:0;width:1px;height:3px;background:rgba(140,200,255,.35)}
+#ticks i.past{background:rgba(111,232,255,.85);box-shadow:0 0 6px rgba(111,232,255,.7)}
+
+#prog{position:absolute;left:72px;right:72px;bottom:62px;opacity:0}
+#prog .line{height:1px;background:rgba(140,200,255,.16);position:relative}
+#prog .fill{position:absolute;left:0;top:0;height:1px;width:100%;
+  transform:scaleX(0);transform-origin:0 50%;
+  background:linear-gradient(90deg,rgba(46,155,255,.5),var(--cyan));
+  box-shadow:0 0 12px 1px rgba(111,232,255,.6)}
+#prog .row{display:flex;justify-content:space-between;margin-top:13px}
+#prog .l{font-size:9px;letter-spacing:.26em;color:var(--dim)}
+#prog .l b{color:rgba(232,246,255,.92);font-weight:400}
+#prog .pct{font-family:'Mont',sans-serif;font-size:11px;letter-spacing:.2em;color:var(--cyan)}
+
+#brackets{position:absolute;inset:44px;opacity:0}
+#brackets i{position:absolute;width:30px;height:30px;border:1px solid var(--hair)}
+#brackets i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+#brackets i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#brackets i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+#brackets i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+
+/* 异种特征标注 */
+#trait{position:absolute;left:0;top:0;opacity:0;z-index:12}
+#trait .ln{position:absolute;height:1px;background:rgba(111,232,255,.6);transform-origin:0 50%}
+#trait .tx{position:absolute;font-size:8.5px;letter-spacing:.26em;color:rgba(214,244,255,.9);white-space:nowrap}
+#trait .tx b{color:var(--cyan);font-weight:400}
+
+#probe{position:absolute;inset:0;opacity:0;z-index:8;pointer-events:none;background:radial-gradient(54% 54% at 50% 46%,transparent 40%,rgba(2,6,13,.55) 72%,rgba(2,6,13,.94) 100%)}
+#probeRing{position:absolute;left:50%;top:46%;width:1080px;height:1080px;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed rgba(111,232,255,.18);opacity:0;z-index:8}
+#reticle{position:absolute;inset:0;opacity:0;z-index:12}
+#reticle .ring{position:absolute;left:900px;top:520px;border-radius:50%;
+  transform:translate(-50%,-50%);border:1px solid rgba(150,240,255,.5)}
+#reticle .arc{position:absolute;left:900px;top:520px;width:700px;height:700px;
+  transform:translate(-50%,-50%);border-radius:50%;
+  border:1px dashed rgba(111,232,255,.2)}
+#reticle .txt{position:absolute;left:1246px;top:252px;font-size:9px;letter-spacing:.24em;
+  color:rgba(220,244,255,.85);line-height:2.1;text-transform:uppercase}
+#reticle .txt b{color:var(--cyan);font-weight:400}
+
+#bootlog{position:absolute;left:72px;bottom:150px;opacity:0}
+#bootlog div{height:22px;font-size:9.5px;letter-spacing:.12em;color:rgba(186,220,246,.82)}
+#bootlog b{color:rgba(232,246,255,.94);font-weight:400}
+#seed{position:absolute;left:50%;top:52%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+  background:#DFFAFF;box-shadow:0 0 26px 6px rgba(111,232,255,.65);opacity:0;z-index:8}
+
+#title{position:absolute;inset:0;opacity:0;display:grid;place-items:center;z-index:13}
+#title .veil{position:absolute;left:50%;top:50%;width:1280px;height:760px;transform:translate(-50%,-50%);
+  background:radial-gradient(50% 50% at 50% 50%,rgba(2,6,13,.94) 0%,rgba(2,6,13,.66) 52%,rgba(2,6,13,0) 78%);filter:blur(28px)}
+#title .box{position:relative;text-align:center;transform:translateY(10px)}
+#title img{width:568px;filter:drop-shadow(0 0 40px rgba(90,190,255,.4))}
+#title .cnline{margin-top:34px;font-family:var(--cn);font-weight:200;font-size:20px;
+  letter-spacing:.72em;color:rgba(222,242,255,.9);text-indent:.72em}
+#title .rule{width:0;height:1px;margin:26px auto 0;
+  background:linear-gradient(90deg,transparent,rgba(150,225,255,.8),transparent)}
+#title .meta{margin-top:20px;font-size:9px;letter-spacing:.32em;color:rgba(170,210,240,.6);text-transform:uppercase}
+#title .facts{margin-top:14px;font-size:9px;letter-spacing:.24em;color:rgba(140,190,230,.5);text-transform:uppercase}
+
+#curtainTop,#curtainBottom{position:absolute;left:0;width:100%;height:0;background:var(--ink);z-index:20}
+#curtainTop{top:0}
+#curtainBottom{bottom:0}
+#slit{position:absolute;left:0;top:540px;width:100%;height:1px;z-index:21;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(190,245,255,.9) 20%,#FFFFFF 50%,rgba(190,245,255,.9) 80%,transparent);
+  box-shadow:0 0 26px 6px rgba(111,232,255,.75),0 0 90px 30px rgba(46,155,255,.35)}
+#hostWhite{position:absolute;inset:0;background:#EAF6FF;opacity:0;z-index:22}
+#hostUI{position:absolute;inset:0;background:#0F1115;opacity:0;z-index:23}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="stage">
+  <div id="bg"></div>
+  <div id="shafts"><i></i><i></i><i></i></div>
+  <div id="grid"></div>
+    <div id="footage">
+    <video id="hero" muted playsinline preload="auto" src="assets/media/hero.mp4"></video>
+    <video id="edge" muted playsinline preload="auto" src="assets/media/hero_edge.mp4"></video>
+  </div>
+
+  <div id="sonar"><i></i><i></i><i></i></div>
+  <div id="seed"></div>
+  <div id="beamGlow"></div>
+  <div id="beam"></div>
+  <div id="flash"></div>
+  <div id="flare"></div>
+  <div id="pushFlash"></div>
+  <div id="motes"></div>
+
+  <div id="trait">
+    <div class="ln" id="traitLn"></div>
+    <div class="tx" id="traitTx">NON-HUMAN TRAIT&nbsp;&nbsp;<b>CAUDAL FIN</b></div>
+  </div>
+
+  <div id="probe"></div>
+  <div id="probeRing"></div>
+  <div id="reticle">
+    <div class="ring" style="width:296px;height:296px"></div>
+    <div class="ring" style="width:430px;height:430px;border-color:rgba(150,240,255,.24)"></div>
+    <div class="arc"></div>
+    <div class="txt">IRIS&nbsp;LOCK&nbsp;<b>TRUE</b><br>RECONSTRUCT&nbsp;<b id="rcPct">0%</b><br>CHROMA&nbsp;Δ&nbsp;<b id="chromaV">0.00</b><br>DEPTH&nbsp;<b id="retDepth">520</b></div>
+  </div>
+
+  <div id="scanFrame"><i></i><i></i><i></i><i></i><span class="lbl">SCAN 01 · FRAME 0001</span></div>
+  <div id="scanChip"><b id="scanY">0000</b> · <span id="scanMM">0.40</span> mm</div>
+  <div id="assetRows">
+    <div class="r"><span class="k">ASSET</span><span class="v">whale_girl.v2</span></div>
+    <div class="r"><span class="k">LOD</span><span class="v">00 → 01 <em>contour</em></span></div>
+    <div class="r"><span class="k">MESH</span><span class="v"><b id="meshPct" style="color:var(--cyan);font-weight:400">0</b> % streamed</span></div>
+    <div class="r"><span class="k">TEXTURE</span><span class="v">03 / 12 mip</span></div>
+    <div class="r"><span class="k">BONES</span><span class="v">128 / 128</span></div>
+  </div>
+  <div id="subject"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+    <span class="tag">SUBJECT&nbsp;01&nbsp;·&nbsp;IDENTITY&nbsp;<b>UNRESOLVED</b></span></div>
+  <div id="rangeRings"><i></i><i></i><span class="d">1.24 m</span></div>
+
+  <div id="hudShade"></div>
+  <div id="scrim"></div>
+  <div class="hud">
+    <div id="brackets"><i></i><i></i><i></i><i></i></div>
+    <div id="ticks"></div>
+
+    <div id="brandMini">
+      <span class="dot"></span>
+      <span class="t">DEEPSEEK HARNESS</span>
+      <span class="s">/ BOOT SEQUENCE</span>
+    </div>
+
+    <div id="status">
+      <div class="row"><span class="k">SONAR</span><span class="pulse"></span><span class="v">ACTIVE</span></div>
+      <div class="row"><span class="k">BUILD</span><span class="v">ABYSS · v0.1.0</span></div>
+      <div class="row"><span class="k">ECHO</span><span class="v" id="echoV">—</span></div>
+    </div>
+
+    <div id="bootlog">
+      <div><b>[00:00.06]</b> sonar.ping&nbsp;&nbsp;&nbsp;&nbsp;60&nbsp;kHz</div>
+      <div><b>[00:00.18]</b> depth.lock&nbsp;&nbsp;&nbsp;&nbsp;1,240&nbsp;m</div>
+      <div><b>[00:00.29]</b> bundle.mount&nbsp;&nbsp;abyss.bundle</div>
+      <div><b>[00:00.38]</b> runtime.wake&nbsp;&nbsp;ok</div>
+    </div>
+
+    <div id="echoes"></div>
+
+    <div id="depth">
+      <div class="big"><span id="depthV">0</span><span style="font-size:12px;letter-spacing:.24em;margin-left:8px;color:var(--dim)">M</span></div>
+      <div class="u">DEPTH / 下潜深度</div>
+      <div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="ruler"></div>
+
+    <div id="prog">
+      <div class="line"><div class="fill" id="progFill"></div></div>
+      <div class="row">
+        <div class="l">初始化智能体运行时&nbsp;&nbsp;<b>INITIALIZING AGENT RUNTIME</b></div>
+        <div class="pct" id="progPct">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="title">
+    <div class="veil"></div>
+    <div class="box">
+      <img src="assets/brand.svg" alt="deepseek HARNESS">
+      <div class="cnline">深海回响</div>
+      <div class="rule" id="titleRule"></div>
+      <div class="meta">SONAR RECONSTRUCTION · ABYSS</div>
+      <div class="facts">PROFILE desktop · MODEL deepseek-chat · SANDBOX workspace-write · SESSIONS 03</div>
+    </div>
+  </div>
+
+  <audio id="bed" src="assets/media/ambience.m4a" preload="auto"></audio>
+  <div id="curtainTop"></div>
+  <div id="curtainBottom"></div>
+  <div id="slit"></div>
+  <div id="hostWhite"></div>
+  <div id="hostUI"></div>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+</div>
+</div>
+
+<script>
+/* ============================================================
+   时间轴：原片 0–14.2s 全部保留，14.2–18.1 重复面部弃用
+   每镜一次「回波锁定」，7 级分辨率递进
+   ============================================================ */
+const T = 18.00;
+const T_VIDEO = 1.20, T_SCAN_END = 2.55, T_LOCK_END = 3.05;
+const T_SHOT_B = 2.90;            /* 推近镜头起点 */
+const T_MONTAGE = 3.83;           /* 正片（唇部起）起点 */
+const T_TITLE = 16.03, T_TITLE_END = 17.35, T_CURTAIN = 17.35;
+
+const ECHOES = [
+  {n:'01', cn:'轮廓', en:'CONTOUR',   res:'0.40', t:1.20},
+  {n:'02', cn:'表皮', en:'SKIN',      res:'0.12', t:3.93},
+  {n:'03', cn:'结构', en:'STRUCTURE', res:'0.08', t:5.38},
+  {n:'04', cn:'尾鳍', en:'FIN',       res:'0.05', t:8.08},
+  {n:'05', cn:'光学', en:'OPTIC',     res:'0.02', t:10.38},
+  {n:'06', cn:'触觉', en:'TOUCH',     res:'0.01', t:12.18},
+  {n:'07', cn:'全景', en:'FULL',      res:'0.00', t:15.28},
+];
+
+/* 曝光窗：只调亮度，无切换动效 */
+const EXP = [
+  [3.93, 5.38, .80], [5.38, 6.18, .95], [6.18, 7.38, .84],
+  [12.18, 12.98, .88], [12.98, 13.93, .86], [13.93, 15.28, .86]
+];
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+const seg = (t,a,b) => clamp((t-a)/(b-a),0,1);
+const smooth = x => x*x*(3-2*x);
+const out3 = x => 1-Math.pow(1-x,3);
+
+/* ---------- 回声阶梯 DOM ---------- */
+const echoesHost = $('#echoes');
+ECHOES.forEach(e=>{
+  const d=document.createElement('div'); d.className='row';
+  d.innerHTML = `<span class="n">${e.n}</span><span class="cn">${e.cn}</span>`+
+                `<span class="en">${e.en}</span><span class="res">${e.res} mm</span>`+
+                `<span class="bar"><b></b></span><span class="ok">LOCKED</span>`;
+  echoesHost.appendChild(d);
+});
+
+/* ---------- 顶部镜头刻度 ---------- */
+(function(){
+  const host=$('#ticks');
+})();
+
+/* ---------- 粒子 / 刻度尺 ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const motes=[];
+(function(){
+  const rnd=mulberry32(20261124), host=$('#motes');
+  for(let i=0;i<150;i++){
+    const el=document.createElement('i');
+    const x=rnd()*1920, y=rnd()*1080, sc=.6+rnd()*2.0;
+    const sz=(2*sc).toFixed(1);
+    el.style.left=x+'px'; el.style.top=y+'px';
+    el.style.width=sz+'px'; el.style.height=sz+'px';
+    el.style.opacity=(.25+rnd()*.65).toFixed(2);
+    el.style.animationDuration=(28+rnd()*46).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd()*60).toFixed(1)+'s';
+    host.appendChild(el);
+  }
+})();
+(function(){
+  const host=$('#ticks');
+  ECHOES.forEach(e=>{
+    const el=document.createElement('i');
+    el.style.left = (e.t / T * 100).toFixed(2) + '%';
+    host.appendChild(el);
+  });
+})();
+(function(){
+  const host=$('#ruler');
+  for(let i=0;i<=20;i++){
+    const el=document.createElement('i');
+    el.style.top=(i*26)+'px'; el.style.width=(i%5===0?24:12)+'px';
+    host.appendChild(el);
+  }
+})();
+
+let activeEdit = -1;
+
+let lastTick = -1;
+function render(t){
+  t = clamp(t,0,T);
+  const tick = Math.floor(t * 20);
+  const doText = tick !== lastTick;
+  if (doText) lastTick = tick;
+
+  /* ---------- 背景 ---------- */
+  const bgIn = out3(seg(t,0.20,1.30));
+  $('#bg').style.opacity = .16 + .84*bgIn;
+  $('#grid').style.opacity = .05*out3(seg(t,0.6,1.5))*(1-.6*seg(t,14.6,15.8));
+  $('#shafts').style.opacity = .9*out3(seg(t,0.7,2.0))*(1-.5*seg(t,14.0,15.4));
+  $$('#shafts i').forEach((el,i)=>el.style.transform=
+    `rotate(${[11,-8,14][i]}deg) translateX(${Math.sin(t*.4+i)*22}px)`);
+
+  /* ---------- 开机 0–1.20 ---------- */
+  const bootOut = 1-seg(t,1.10,1.45);
+  const sp = seg(t,0.10,1.35);
+  $('#sonar').style.opacity = out3(seg(t,0.10,0.30))*bootOut;
+  $$('#sonar i').forEach((el,i)=>{
+    const p = clamp(sp-i*.18,0,1), r = 60+p*980;
+    el.style.width=el.style.height=(r*2)+'px';
+    el.style.opacity = p>0 ? (1-p)*.5 : 0;
+  });
+  $('#seed').style.opacity = out3(seg(t,0.05,0.20))*bootOut;
+  $('#seed').style.transform = `scale(${1+.6*seg(t,0.05,1.2)})`;
+  $$('#bootlog div').forEach((el,i)=>{
+    const a=.16+i*.15, p=seg(t,a,a+.14);
+    el.style.opacity = out3(p)*(1-seg(t,1.02,1.20));
+    el.style.transform = `translateX(${(1-out3(p))*-10}px)`;
+  });
+  $('#bootlog').style.opacity = 1;
+
+  /* ---------- HUD 通用 ---------- */
+  $('#brackets').style.opacity = .9*out3(seg(t,0.5,1.0));
+  $('#brandMini').style.opacity = out3(seg(t,0.6,1.0));
+  $('#status').style.opacity = out3(seg(t,0.7,1.1))*(1-.4*seg(t,15.0,16.0));
+  $('#scrim').style.opacity = .95*out3(seg(t,0.7,1.3))*(1-.75*seg(t,15.0,15.9));
+  $('#hudShade').style.opacity = .95*out3(seg(t,0.7,1.3))*(1-.7*seg(t,15.0,15.9));
+  $('#ticks').style.opacity = .8*out3(seg(t,0.7,1.2))*(1-.8*seg(t,15.2,16.0));
+  $('#ruler').style.opacity = .5*out3(seg(t,0.7,1.2))*(1-.6*seg(t,15.0,16.0));
+  $('#depth').style.opacity = out3(seg(t,0.9,1.4))*(1-.75*seg(t,15.0,15.9));
+  $('#echoes').style.opacity = out3(seg(t,1.10,1.55))*(1-.75*seg(t,15.0,15.9));
+  $('#prog').style.opacity = out3(seg(t,0.6,1.1))*(1-.8*seg(t,16.4,16.8));
+
+  const pr = smooth(seg(t,0.6,16.2));
+  $('#progFill').style.transform = 'scaleX(' + pr.toFixed(4) + ')';
+  if (doText) $('#progPct').textContent=Math.round(pr*100)+'%';
+  if (doText) $('#depthV').textContent=Math.round(1240+620*smooth(seg(t,0.9,16.2))).toLocaleString();
+  if (doText) $$('#depth .ticks i').forEach((el,i)=>el.classList.toggle('on',i<Math.round(12*smooth(seg(t,0.9,16.0)))));
+
+  /* ---------- 视频层：整条片子只做一次扫描 ---------- */
+  const vt = t - T_VIDEO;
+  const footage = $('#footage'), heroEl = $('#hero'), edgeEl = $('#edge');
+  let beamOn = 0, beamY = 0, beamK = 1;
+
+  if (vt < 0) {
+    footage.style.opacity = 0;
+    edgeEl.style.opacity = 0;
+  } else {
+    const rec = t >= T_TITLE - .1 ? seg(t, T_TITLE - .1, T_TITLE + .8) : 0;
+    footage.style.opacity = 1 - .5 * rec;
+
+    /* 全局慢推：一个连续运镜，不在切点回弹 */
+    footage.style.transform = `scale(${(1 + .022 * smooth(seg(t, T_VIDEO, T_TITLE))).toFixed(4)})`;
+
+    /* 曝光 */
+    let lum = 1;
+    for (const w of EXP) { if (t >= w[0] && t < w[1]) { lum = w[2]; break; } }
+
+    footage.style.filter = (Math.abs(lum - 1) > 0.01 || rec > 0.01)
+      ? `brightness(${(lum * (1 - .55 * rec)).toFixed(3)})` +
+        (rec > 0.01 ? ` blur(${(2.2 * rec).toFixed(2)}px)` : '')
+      : 'none';
+
+    if (CALM) {
+      heroEl.style.clipPath = 'none';
+      edgeEl.style.clipPath = 'inset(100% 0 0 0)';
+      edgeEl.style.opacity = 0;
+    } else if (t < T_SCAN_END) {
+      /* 扫描：两条剪辑路径互补，不做 mask / 不做混合模式 */
+      const p = smooth(seg(t, T_VIDEO, T_SCAN_END));
+      heroEl.style.clipPath = `inset(0 0 ${(100 - p * 100).toFixed(2)}% 0)`;
+      edgeEl.style.clipPath = `inset(${(p * 100).toFixed(2)}% 0 0 0)`;
+      edgeEl.style.opacity = 1;
+      beamOn = 1; beamY = p * 1080; beamK = .8;
+    } else if (t < T_LOCK_END) {
+      /* 正脸完整后：线框以低透明度覆一层，随光带退掉 */
+      heroEl.style.clipPath = 'none';
+      edgeEl.style.clipPath = 'none';
+      const k = smooth(seg(t, T_SCAN_END, T_LOCK_END));
+      edgeEl.style.opacity = .42 * (1 - out3(k));
+      beamOn = 1 - k * .75; beamY = k * 1080; beamK = .45;
+    } else {
+      heroEl.style.clipPath = 'none';
+      edgeEl.style.clipPath = 'inset(100% 0 0 0)';
+      edgeEl.style.opacity = 0;
+    }
+  }
+  $('#beam').style.opacity = beamOn * .9 * beamK;
+  $('#beam').style.top = beamY + 'px';
+  $('#beamGlow').style.opacity = beamOn * .85 * beamK;
+  $('#beamGlow').style.top = (beamY - 240) + 'px';
+
+
+  /* ---------- 开场：资源加载层 ---------- */
+  const sfEl2 = $('#scanFrame');
+  const scanOn = t >= T_VIDEO && t < T_MONTAGE;
+  sfEl2.style.opacity = scanOn ? 1 : out3(seg(t, T_MONTAGE, T_MONTAGE + .5)) * (1 - seg(t, T_MONTAGE + .5, T_MONTAGE + 1));
+  if (scanOn) {
+    const grow = out3(seg(t, T_VIDEO, T_VIDEO + .45));
+    const inset = 8 + 22 * (1 - grow);
+    sfEl2.style.inset = inset + '%';
+  } else if (t < T_VIDEO) {
+    sfEl2.style.inset = '30%';
+  }
+
+  /* 扫描读数：跟着扫描带走 */
+  const chipOn = t >= T_VIDEO + .2 && t < T_SCAN_END + .25;
+  $('#scanChip').style.opacity = chipOn ? .95 * out3(seg(t, T_VIDEO + .2, T_VIDEO + .5)) : 0;
+  if (chipOn) {
+    const p = smooth(seg(t, T_VIDEO, T_SCAN_END));
+    $('#scanChip').style.top = (p * 1080 - 26) + 'px';
+    if (doText) $('#scanY').textContent = String(Math.round(p * 1080)).padStart(4, '0');
+    if (doText) $('#scanMM').textContent = (0.40 * (1 - p) + 0.02).toFixed(2);
+  }
+
+  /* 资源加载行：随扫描阈值逐条出现 */
+  const rows2 = $$('#assetRows .r');
+  const rowAt = [1.35, 1.58, 1.78, 2.02, 2.28];
+  $('#assetRows').style.opacity = (t >= 1.30 && t < T_MONTAGE + .55) ? 1 : 0;
+  rows2.forEach((el, i) => {
+    const p = seg(t, rowAt[i], rowAt[i] + .22);
+    el.style.opacity = out3(p) * (1 - seg(t, T_MONTAGE, T_MONTAGE + .45));
+    el.style.transform = `translateX(${(1 - out3(p)) * 10}px)`;
+  });
+  const meshEl = $('#meshPct');
+  if (meshEl && doText) meshEl.textContent = Math.round(100 * smooth(seg(t, T_VIDEO, T_SCAN_END + .2)));
+
+  /* 目标框：锁定后出现，进入正片前收掉 */
+  const subjOn = t >= T_SCAN_END && t < T_MONTAGE + .3;
+  const subjIn = out3(seg(t, T_SCAN_END, T_SCAN_END + .28));
+  const subjOut = 1 - seg(t, T_MONTAGE - .1, T_MONTAGE + .3);
+  $('#subject').style.opacity = subjOn ? subjIn * subjOut : 0;
+  if (subjOn) {
+    const sc = .96 + .04 * subjIn;
+    $('#subject').style.left = '486px';
+    $('#subject').style.top = '96px';
+    $('#subject').style.width = (948 * sc) + 'px';
+    $('#subject').style.height = (620 * sc) + 'px';
+  }
+
+  /* 测距环：锁定瞬间从脸中心扩散 */
+  const rOn = t >= T_SCAN_END - .05 && t < T_SCAN_END + 1.1;
+  $('#rangeRings').style.opacity = rOn ? 1 : 0;
+  if (rOn) {
+    const k = seg(t, T_SCAN_END - .05, T_SCAN_END + 1.0);
+    const rings2 = $$('#rangeRings i');
+    rings2[0].style.left = '900px'; rings2[0].style.top = '430px';
+    rings2[0].style.width = rings2[0].style.height = (140 + 520 * out3(k)) + 'px';
+    rings2[0].style.opacity = .75 * (1 - k);
+    rings2[1].style.left = '900px'; rings2[1].style.top = '430px';
+    rings2[1].style.width = rings2[1].style.height = (80 + 300 * out3(k)) + 'px';
+    rings2[1].style.opacity = .5 * (1 - k);
+    const dl = $('#rangeRings .d');
+    dl.style.left = '916px'; dl.style.top = '430px';
+    dl.style.opacity = 1 - k;
+  }
+
+  /* ---------- 瞳光准星（跟着画面内容走） ---------- */
+  const EYE0 = 10.38, EYE1 = 12.18;
+  const ret = (t >= EYE0 + .12 && t < EYE1 - .05) ? 1 : 0;
+  $('#reticle').style.opacity = ret * out3(seg(t, EYE0 + .12, EYE0 + .34)) * (1 - seg(t, EYE1 - .25, EYE1 - .05));
+  if (ret) {
+    const rings = $$('#reticle .ring');
+    rings[0].style.transform = `translate(-50%,-50%) scale(${1 + .3 * seg(t, EYE0, EYE1)})`;
+    rings[0].style.opacity = .85 - .55 * seg(t, EYE0, EYE1);
+    rings[1].style.transform = `translate(-50%,-50%) scale(${1 + .16 * seg(t, EYE0, EYE1)})`;
+    $$('#reticle .arc').forEach(el => el.style.transform = `translate(-50%,-50%) rotate(${t * 24}deg)`);
+    if (doText) $('#rcPct').textContent = Math.round(74 + 26 * out3(seg(t, EYE0 + .2, EYE0 + .9))) + '%';
+    $('#chromaV').textContent = (0.12 * (1 - seg(t, EYE0 + .2, EYE0 + .8))).toFixed(2);
+    if (doText) $('#retDepth').textContent = Math.round(1010 + 120 * seg(t, EYE0 + .2, EYE1));
+  }
+
+  /* ---------- 探针光圈（touch / lips2 / lips3） ---------- */
+  const probeA = .72*out3(seg(t,12.18,12.68))*(1-seg(t,15.08,15.55));
+  $('#probe').style.opacity = probeA;
+  $('#probeRing').style.opacity = probeA*.9;
+  $('#probeRing').style.transform =
+    `translate(-50%,-50%) scale(${1.06-.06*seg(t,11.35,11.8)+.02*Math.sin(t*.9)})`;
+
+  /* ---------- 异种特征标注（跟着尾鳍画面走） ---------- */
+  const LIE0 = 8.08, LIE1 = 9.38;
+  const trOn = (t >= LIE0 + .5 && t < LIE1 - .1)
+    ? out3(seg(t, LIE0 + .5, LIE0 + .8)) * (1 - seg(t, LIE1 - .35, LIE1 - .1)) : 0;
+  $('#trait').style.opacity = trOn;
+  $('#traitLn').style.left = '1420px'; $('#traitLn').style.top = '300px';
+  $('#traitLn').style.width = (180 * out3(seg(t, LIE0 + .5, LIE0 + .95))) + 'px';
+  $('#traitTx').style.left = '1424px'; $('#traitTx').style.top = '264px';
+
+  /* ---------- 粒子 ---------- */
+  $('#motes').style.opacity = CALM ? 0 : .5*out3(seg(t,1.8,2.8))*(1-.4*seg(t,14.6,15.6));
+
+
+  /* ---------- 回声阶梯推进 ---------- */
+  const rows = $$('#echoes .row');
+  ECHOES.forEach((e,i)=>{
+    const p = seg(t,e.t,e.t+.34);
+    const b = rows[i].querySelector('.bar b');
+    if (doText) b.style.width=(out3(p)*100)+'%';
+    rows[i].querySelector('.ok').style.opacity = out3(seg(t,e.t+.14,e.t+.42));
+    const cur = (t>=e.t && (i===ECHOES.length-1 || t<ECHOES[i+1].t));
+    rows[i].style.opacity = cur?1:.55+ .1*out3(seg(t,e.t,e.t+.3));
+    rows[i].querySelector('.cn').style.color = cur?'rgba(226,248,255,.95)':'rgba(150,195,235,.6)';
+  });
+  const eIdx = ECHOES.filter(e=>t>=e.t).length;
+  if (doText) $('#echoV').textContent = eIdx? `${ECHOES[eIdx-1].n} / 07` : '—';
+
+  /* ---------- 顶部刻度 ---------- */
+  $$('#ticks i').forEach((el,i)=>{ el.classList.toggle('past', t>=ECHOES[i].t); });
+
+  /* ---------- 印记 15.25–16.65 ---------- */
+  const tt = out3(seg(t,T_TITLE,T_TITLE+.75));
+  const recede = seg(t,15.0,15.75);
+  $('#title').style.opacity = tt;
+  $('.box').style.transform = `translateY(${(1-tt)*12}px)`;
+  $('#titleRule').style.width = (320*out3(seg(t,T_TITLE+.3,T_TITLE+.9)))+'px';
+  $('#bg').style.opacity = (.16+.84*bgIn)*(1-.3*seg(t,15.0,15.9));
+
+  /* ---------- 幕合 16.65–17.40 ---------- */
+  const closeA = smooth(seg(t,T_CURTAIN,T_CURTAIN+.5));
+  $('#curtainTop').style.height=(closeA*539)+'px';
+  $('#curtainBottom').style.height=(closeA*539)+'px';
+  $('#slit').style.opacity = out3(seg(t,T_CURTAIN+.3,T_CURTAIN+.55));
+  $('#slit').style.height = (1+2*seg(t,T_CURTAIN+.45,T_CURTAIN+.7))+'px';
+  $('#hostWhite').style.opacity = .92*Math.pow(seg(t,T_CURTAIN+.6,T_CURTAIN+.78),.5)*(1-seg(t,T_CURTAIN+.8,T_CURTAIN+.96));
+  $('#hostUI').style.opacity = out3(seg(t,T_CURTAIN+.78,T_CURTAIN+.98));
+}
+
+/* ---------- 播放 / 冻结 / 音频 ---------- */
+const params = new URLSearchParams(location.search);
+const stage = $('#stage');
+
+/* ---------- 设置页下发的播放参数 ---------- */
+const QS = params;
+const SPEED = Math.min(1.6, Math.max(0.5, (parseFloat(QS.get('speed') || '100') || 100) / 100));
+const SOUND = QS.get('sound') !== '0';
+const VOLUME = Math.min(1, Math.max(0, (parseFloat(QS.get('vol') || '70') || 0) / 100));
+const ALLOW_SKIP = QS.get('skip') !== '0';
+const CALM = QS.get('calm') === '1';
+if (SPEED !== 1) { document.documentElement.style.setProperty('--ab-speed', String(SPEED)); }
+function fit(){ stage.style.transform = `scale(${Math.max(innerWidth/1920, innerHeight/1080)})`; }
+addEventListener('resize', fit); fit();
+
+const hero = $('#hero'), edge = $('#edge'), bed = $('#bed');
+hero.muted = true; edge.muted = true;
+
+function report(msg){ try { parent.postMessage({type:'dsh-abyss:diag', m:msg}, '*'); } catch(e){} }
+hero.addEventListener('error', () => report('hero error ' + (hero.error && hero.error.code)));
+edge.addEventListener('error', () => report('edge error ' + (edge.error && edge.error.code)));
+hero.addEventListener('stalled', () => report('hero stalled @' + hero.currentTime.toFixed(2)));
+hero.addEventListener('waiting', () => report('hero waiting @' + hero.currentTime.toFixed(2)));
+hero.addEventListener('playing', () => report('hero playing @' + hero.currentTime.toFixed(2)));
+
+let raf = null, t0 = 0, audioOn = false, videoOn = false;
+
+function startVideos(){
+  if (videoOn) return;
+  videoOn = true;
+  hero.play().catch((e)=>{ try { parent.postMessage({type:'dsh-abyss:diag',m:'hero play rejected '+e},'*'); } catch(err){} });
+  if (t0 && (performance.now()-t0)/1000 < T_LOCK_END) edge.play().catch(()=>{});
+}
+let lastVT = null, lastVTTime = 0, heroReloaded = false;
+function syncVideo(t){
+  const vt = t - 1.20;
+  if (vt < 0) { if (!hero.paused) { hero.pause(); edge.pause(); } return; }
+  if (hero.paused && !hero.ended && t < T_TITLE) startVideos();
+  /* 只在明显错位（缓冲/暂停后）才校正，平时让它自由播放，避免 seek 抖动 */
+  const drift = hero.currentTime - vt;
+  if (Math.abs(drift) > 1.2) {
+    try { hero.currentTime = vt; edge.currentTime = vt; } catch(e){}
+  }
+  /* 卡死自救：播放中 2 秒不前进就重载一次 */
+  if (!hero.paused && !hero.ended) {
+    if (lastVT === null || Math.abs(hero.currentTime - lastVT) > 0.01) {
+      lastVT = hero.currentTime; lastVTTime = performance.now();
+    } else if (performance.now() - lastVTTime > 2000 && !heroReloaded) {
+      heroReloaded = true;
+      report('hero stalled 2s, reload @' + hero.currentTime.toFixed(2));
+      try { hero.load(); hero.play().catch(()=>{}); } catch(e){}
+    }
+  }
+
+  /* 边缘通道只在 1.2–3.1s 需要，其它时间暂停释放解码器 */
+  const needEdge = t >= T_VIDEO - 0.1 && t <= T_LOCK_END + 0.1;
+  if (needEdge && edge.paused && !edge.ended) { edge.play().catch(()=>{}); }
+  else if (!needEdge && !edge.paused) { edge.pause(); }
+  if (needEdge && Math.abs(edge.currentTime - vt) > 0.25) {
+    try { edge.currentTime = vt; } catch(e){}
+  }
+}
+function unlockAudio(){
+  if (audioOn || !bed || !SOUND) return;
+  bed.volume = VOLUME;
+  bed.playbackRate = SPEED;
+  const target = Math.min(T, Math.max(0, (performance.now() - t0) / 1000 * SPEED));
+  try { bed.currentTime = target; } catch(e){}
+  bed.play().then(()=>{ audioOn = true; }).catch(()=>{});
+}
+function masterT(now){
+  return (now - t0) / 1000 * SPEED;
+}
+function loop(now){
+  const t = masterT(now);
+  syncVideo(t);
+  const tt = t % (T + .8);
+  render(tt);
+  if (EMBED && tt >= T - 0.06) postDone('natural');
+  raf = requestAnimationFrame(loop);
+}
+function play(){
+  cancelAnimationFrame(raf);
+  t0 = performance.now();
+  if (bed) { try { bed.pause(); bed.currentTime = 0; } catch(e){} }
+  hero.pause(); edge.pause();
+  try {
+    hero.currentTime = 0; edge.currentTime = 0;
+    hero.playbackRate = SPEED; edge.playbackRate = SPEED;
+  } catch(e){}
+  videoOn = false; audioOn = false;
+  unlockAudio();                 // 自动播放被拦时，首个手势会补上
+  raf = requestAnimationFrame(loop);
+}
+/* 跳过：把时钟推到印记段前，音画一起跳 */
+function skipToTitle(){
+  const target = T_TITLE - 0.05;
+  t0 = performance.now() - (target / SPEED) * 1000;
+  try {
+    const vt = target - 1.20;
+    hero.currentTime = Math.max(0, vt);
+    hero.playbackRate = SPEED;
+    hero.play().catch(()=>{});
+  } catch(e){}
+  if (SOUND && bed) { try { bed.currentTime = target; bed.playbackRate = SPEED; bed.play().catch(()=>{}); } catch(e){} }
+}
+window.__skipToTitle = skipToTitle;
+window.__render = render; window.__T = T;
+/* ---------- 嵌入模式（插件启动层） ---------- */
+const EMBED = params.get('embed') === '1';
+let sentDone = false;
+function postDone(reason) {
+  if (sentDone || !EMBED) return;
+  sentDone = true;
+  try { parent.postMessage({ type: 'dsh-abyss:done', reason: reason || 'natural' }, '*'); } catch (e) {}
+}
+function doSkip(){
+  if (typeof skipToTitle === 'function' && ALLOW_SKIP) skipToTitle();
+}
+window.addEventListener('message', function (ev) {
+  const d = ev && ev.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'dsh-abyss:skip' && !fixed) doSkip();
+});
+if (EMBED) {
+  document.documentElement.style.cursor = 'none';
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+
+const fixed = params.get('t');
+if (fixed !== null) {
+  const ft = parseFloat(fixed);
+  const vt = Math.max(0, ft - 1.20);
+  const doSeek = () => {
+    try { hero.currentTime = vt; edge.currentTime = vt; } catch(e){}
+    render(ft);
+  };
+  if (hero.readyState >= 1) doSeek();
+  hero.addEventListener('loadedmetadata', doSeek, { once: true });
+  hero.addEventListener('seeked', () => render(ft), { once: true });
+  edge.addEventListener('loadedmetadata', () => { try { edge.currentTime = vt; } catch(e){} }, { once: true });
+  render(ft);
+} else {
+  play();
+}
+
+addEventListener('pointerdown', () => {
+  if (!audioOn) { unlockAudio(); }
+  if (ALLOW_SKIP && (performance.now() - t0) / 1000 * SPEED < T_TITLE - 0.1) skipToTitle();
+}, { once: false });
+addEventListener('keydown', (e) => {
+  if (!audioOn) unlockAudio();
+  if (e.key === 'Escape' && !fixed) { /* 跳过：直接跳到印记 */ }
+  if (e.key === 'r' || e.key === 'R') { if (!fixed) play(); }
+});
+</script>
+</body>
+</html>
