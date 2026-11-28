@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Media assets under lib/ (hero.mp4, hero_edge.mp4, ambience.m4a, bg-1080.mp4,
-bg-ambient.mp4, bg-poster.jpg, bg-poster-blur.jpg) are included in full at the
-author's decision. The author accepts responsibility for their distribution.
