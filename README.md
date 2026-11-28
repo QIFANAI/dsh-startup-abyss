@@ -20,7 +20,7 @@
 ### 方式 1：组合包（推荐，给不想折腾的人）
 
 1. 到 [Releases](https://github.com/QIFANAI/dsh-startup-abyss/releases/latest) 下载
-   `深海回响ABYSS·启动动画+UI皮肤组合包-v0.8.1.zip`；
+   `deep-abyss-combo-v0.8.1.zip`（解压后是中文目录，内含全部安装/校验脚本与说明）；
 2. **完全退出 DSH（含托盘）**；
 3. 解压后双击 `安装.cmd`；
 4. 重新打开 DSH：首屏播放启动动画，`设置 → 深海回响 ABYSS` 显示 `v0.8.1`。
