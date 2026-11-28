@@ -81,6 +81,7 @@ cordis.patch.yml
 - `lib/` 共 **32,240,866 B**：5 个媒体（hero 13.27 MB + edge 8.37 MB，1920×1080@60 / 14.82s；ambience 18.0s；bg-1080 9.17 MB / 19.0s；bg-ambient 283 KB）+ 2 张海报 + 品牌 SVG + 3 个 Montserrat 字体 + 代码。
 - 逐文件 SHA256 见 [docs/HASHES.md](docs/HASHES.md)；可以用 `node tools/host-smoke.mjs .` 做 Host 挂载烟测。
 - 字体 Montserrat 为 SIL OFL 1.1；品牌标识归 DeepSeek，仅用于还原宿主视觉；完整素材随仓库公开，相关责任由发布者承担（见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）。
+> 说明：Release 的 tgz 内 `README.md` 是 0.8.1 原始文件，其中“仅本机自用/不得分发”的旧说明写于公开发布之前；作者已授权公开，冲突时以本仓库 README 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 为准。
 
 ## 验证
 
